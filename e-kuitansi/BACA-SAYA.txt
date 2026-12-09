@@ -1,0 +1,13 @@
+E-KUITANSI
+==========
+e-kuitansi.html  -> file aplikasi. Buka dengan Chrome / Edge / Safari.
+                    (Ekspor PDF memerlukan koneksi internet.)
+
+Folder "sumber":
+  e-kuitansi-sumber.html   -> kode sumber tanpa gambar tertanam
+                              (__TEMPLATE__ dan __SIG_RIZKY__ diganti gambar base64)
+  template-kuitansi.png    -> gambar template kuitansi (2000 x 1273 px)
+  ttd-stempel-rizky.png    -> TTD + stempel Rizky Arif Prasetyo (latar transparan)
+
+Riwayat kuitansi dan daftar penerima tersimpan di browser masing-masing.
+Gunakan tombol "Cadangkan" di tab Riwayat untuk menyimpan salinannya.

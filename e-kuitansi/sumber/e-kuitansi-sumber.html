@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Kuitansi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f1ec; --panel:#ffffff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e3ded6;
+    --accent:#e9822a; --accent-ink:#ffffff; --focus:#f6c08f; --fill:#173a8a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:18px;font-weight:700}
+  header h1 span{color:var(--accent)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
+  button:hover{border-color:#cfc7bb}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  button.primary:hover{filter:brightness(.95)}
+  main{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px;padding:20px;max-width:1500px;margin:0 auto}
+  @media (max-width:900px){main{grid-template-columns:1fr;padding:16px}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  form .sec{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin:18px 0 8px}
+  form .sec:first-child{margin-top:0}
+  label{display:block;font-size:12.5px;color:var(--muted);margin:8px 0 3px}
+  input[type=text],input[type=date],textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  textarea{resize:vertical;min-height:58px}
+  input:focus,textarea:focus{outline:2px solid var(--focus);border-color:var(--accent)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}
+  .rp{position:relative}
+  .rp input{padding-left:36px;text-align:right}
+  .rp::before{content:"Rp";position:absolute;left:10px;bottom:9px;color:var(--muted);font-size:13px}
+  .total{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:10px 12px;background:#fbf4ec;border-radius:8px;font-weight:700}
+  .checks{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px}
+  .chk{display:flex;align-items:flex-start;gap:8px;color:var(--ink);font-size:13.5px;margin:6px 0;cursor:pointer}
+  .chk input{width:17px;height:17px;margin-top:1px;accent-color:var(--accent);flex:none}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .linkbtn{border:none;background:none;color:var(--accent);padding:0;font-size:12px;text-decoration:underline}
+  .preview{position:sticky;top:76px;align-self:start}
+  .preview canvas{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);background:#fff}
+  .preview .cap{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px;margin-bottom:8px}
+  @media (max-width:900px){.preview{position:static}}
+  select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .selrow{display:flex;gap:8px}
+  .selrow select{flex:1;min-width:0}
+  .selrow button{flex:none;white-space:nowrap}
+  .pbox{margin-top:10px;padding:12px;border:1px dashed #d9d1c5;border-radius:10px;background:#fcfaf7}
+  .pbox[hidden]{display:none}
+  .sigthumb{height:120px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12.5px;text-align:center;padding:8px;
+    background:#fff conic-gradient(#f1ede7 25%,#fff 0 50%,#f1ede7 0 75%,#fff 0) 0 0/16px 16px}
+  .sigthumb img{max-width:100%;max-height:100%}
+  .pactions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .pactions button,.btnlike{font-size:12.5px;padding:6px 10px}
+  .btnlike{display:inline-block;margin:0;border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:8px;cursor:pointer;font-weight:600}
+  button.danger{color:#b3261e}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .tabs{display:flex;gap:4px;background:#f4f1ec;padding:4px;border-radius:10px;margin-right:auto;margin-left:12px}
+  .tab{border:none;background:none;padding:6px 12px;border-radius:7px;color:var(--muted);font-weight:600}
+  .tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+  @media (max-width:640px){header{flex-wrap:wrap}.tabs{order:3;width:100%;margin:0}.tab{flex:1}}
+  .hist{max-width:1500px;margin:0 auto;padding:20px}
+  .hist[hidden],main[hidden]{display:none}
+  @media (max-width:900px){.hist{padding:16px}}
+  .histbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .histbar input[type=search]{flex:1;min-width:220px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+  .btnlike.plain{border-color:var(--line);color:var(--ink);font-weight:400;font-size:14px;padding:8px 14px}
+  .sum{color:var(--muted);font-size:13px;margin:12px 0 8px}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:820px}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{background:#faf8f4;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fdfbf8}
+  td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+  td:nth-child(3){min-width:200px}
+  td:nth-child(1),td:nth-child(2){white-space:nowrap}
+  td .sub{display:block;color:var(--muted);font-size:12px}
+  td.act{white-space:nowrap;text-align:right}
+  td.act button{font-size:12.5px;padding:5px 9px}
+  .empty{color:var(--muted);text-align:center;padding:28px 8px;margin:0}
+  .empty[hidden]{display:none}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:#1d1d1f;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:calc(100% - 32px)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(20,20,20,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal[hidden]{display:none}
+  .modal .box{background:#fff;border-radius:12px;padding:18px;width:100%;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .modal p{margin:0 0 12px;font-size:14.5px}
+  .modal input{margin-bottom:12px}
+  .modal .btns{display:flex;justify-content:flex-end;gap:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>E-<span>Kuitansi</span></h1>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" class="tab on" id="tabBuat" aria-selected="true">Buat Kuitansi</button>
+    <button type="button" role="tab" class="tab" id="tabRiwayat" aria-selected="false">Riwayat <span class="badge" id="histCount">0</span></button>
+  </nav>
+  <div class="actions" id="buatActions">
+    <button type="button" id="btnReset">Kosongkan</button>
+    <button type="button" class="primary" id="btnPdf">Ekspor PDF</button>
+  </div>
+</header>
+
+<main id="viewBuat">
+  <div class="card">
+    <form id="f" autocomplete="off" onsubmit="return false">
+      <div class="sec">Data Kuitansi</div>
+      <div class="row">
+        <div><label for="noreg">No. Registrasi</label><input type="text" id="noreg"></div>
+        <div><label for="tgl">Tanggal</label><input type="date" id="tgl"></div>
+      </div>
+
+      <div class="sec">Dengan ini, Saya</div>
+      <label for="nama">Nama</label><input type="text" id="nama">
+      <label for="alamat">Alamat</label><input type="text" id="alamat">
+      <div class="row">
+        <div><label for="telp">Telepon/Fax</label><input type="text" id="telp"></div>
+        <div><label for="hp">Hp</label><input type="text" id="hp"></div>
+      </div>
+      <label for="regid">REG-ID</label><input type="text" id="regid">
+      <label for="npwp">NPWP</label><input type="text" id="npwp">
+
+      <div class="sec">Menunaikan</div>
+      <div class="row3">
+        <div><label for="zakatKet">Zakat (jenis)</label><input type="text" id="zakatKet" placeholder="mis. Zakat Maal"></div>
+        <div class="rp"><label for="zakat">Nominal</label><input type="text" id="zakat" inputmode="numeric" class="money"></div>
+      </div>
+      <div class="row3">
+        <div><label>Infaq/Sedekah</label><input type="text" disabled value="Infaq/Sedekah" style="background:#f7f5f1;color:var(--muted)"></div>
+        <div class="rp"><label for="infaq">Nominal</label><input type="text" id="infaq" inputmode="numeric" class="money"></div>
+      </div>
+      <div class="row3">
+        <div><label for="lainKet">Lainnya (keterangan)</label><input type="text" id="lainKet"></div>
+        <div class="rp"><label for="lain">Nominal</label><input type="text" id="lain" inputmode="numeric" class="money"></div>
+      </div>
+      <div class="total"><span>Jumlah</span><span id="jumlahView">Rp 0</span></div>
+
+      <label for="terbilang">Terbilang <span class="hint">(otomatis, bisa diubah)</span></label>
+      <textarea id="terbilang"></textarea>
+      <button type="button" class="linkbtn" id="btnAuto">Isi ulang terbilang otomatis</button>
+
+      <div class="sec">Melalui</div>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="kas"> Kas</label>
+        <label class="chk"><input type="checkbox" id="bank"> Bank</label>
+        <label class="chk"><input type="checkbox" id="wesel"> Wesel</label>
+      </div>
+
+      <div class="sec">Saya menyatakan bahwa</div>
+      <label class="chk"><input type="checkbox" id="st1"> 1. Donasi yang disalurkan telah dihitung dan dipastikan kesesuaian syariahnya.</label>
+      <label class="chk"><input type="checkbox" id="st2"> 2. Donasi berasal dari sumber yang sah dan halal, serta bertanggung jawab penuh atas keabsahan sumber dana.</label>
+
+      <div class="sec">Tanda Tangan</div>
+      <label for="penerimaSel">Penerima</label>
+      <div class="selrow">
+        <select id="penerimaSel"></select>
+        <button type="button" id="btnAddP">+ Penerima baru</button>
+      </div>
+      <div class="pbox" id="pbox" hidden>
+        <div class="sigthumb" id="sigThumb"></div>
+        <div class="pactions">
+          <label class="btnlike" for="sigFile" id="sigFileLbl">Unggah TTD &amp; stempel</label>
+          <input type="file" id="sigFile" accept="image/*" hidden>
+          <button type="button" id="btnDelSig">Hapus gambar</button>
+          <button type="button" id="btnRenP">Ubah nama</button>
+          <button type="button" class="danger" id="btnDelP">Hapus penerima</button>
+        </div>
+        <label for="sigScale">Ukuran TTD &amp; stempel: <b id="sigScaleV">100%</b></label>
+        <input type="range" id="sigScale" min="50" max="160" step="5" value="100">
+        <label class="chk"><input type="checkbox" id="showSig" checked> Tampilkan TTD &amp; stempel di kuitansi</label>
+        <p class="hint">Gunakan foto/scan TTD + stempel di atas kertas putih. Latar putih otomatis dibuat transparan dan gambar dipotong rapi.</p>
+      </div>
+      <label for="penyetor">Penyetor</label><input type="text" id="penyetor">
+      <p class="hint">Data tersimpan otomatis di browser ini sampai Anda menekan “Kosongkan”.</p>
+    </form>
+  </div>
+
+  <div class="preview">
+    <div class="cap"><span>Pratinjau</span><span>Hasil PDF sama dengan pratinjau ini</span></div>
+    <canvas id="cv" width="2000" height="1273"></canvas>
+  </div>
+</main>
+
+<section id="viewRiwayat" class="hist" hidden>
+  <div class="card">
+    <div class="histbar">
+      <input type="search" id="histQ" placeholder="Cari nama, no. registrasi, penerima…" aria-label="Cari riwayat">
+      <div class="actions">
+        <button type="button" id="btnCsv">Ekspor Excel (CSV)</button>
+        <button type="button" id="btnBackup">Cadangkan</button>
+        <label class="btnlike plain" for="restoreFile">Pulihkan</label>
+        <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="sum" id="histSum"></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Tanggal</th><th>No. Registrasi</th><th>Nama</th><th class="r">Jumlah</th><th>Melalui</th><th>Penerima</th><th>Penyetor</th><th></th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="histEmpty">Belum ada kuitansi. Kuitansi otomatis tersimpan di sini setiap kali Anda menekan “Ekspor PDF”.</p>
+  </div>
+</section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgMsg">
+  <form class="box" id="dlgForm">
+    <p id="dlgMsg"></p>
+    <input type="text" id="dlgInput" aria-labelledby="dlgMsg">
+    <div class="btns">
+      <button type="button" id="dlgCancel">Batal</button>
+      <button type="submit" class="primary" id="dlgOk">OK</button>
+    </div>
+  </form>
+</div>
+
+<script>
+/* ---------- dialog di dalam halaman (pengganti prompt/confirm/alert) ---------- */
+function openDialog({msg, input=false, value="", ok="OK", cancel=true, danger=false}){
+  return new Promise(resolve=>{
+    const d=$("dlg"), inp=$("dlgInput"), okB=$("dlgOk"), cB=$("dlgCancel");
+    $("dlgMsg").textContent=msg; inp.hidden=!input; inp.value=value;
+    okB.textContent=ok; okB.style.background=danger?"#b3261e":""; okB.style.borderColor=danger?"#b3261e":"";
+    cB.hidden=!cancel; d.hidden=false;
+    setTimeout(()=>(input?inp:okB).focus(),0);
+    const done=res=>{ d.hidden=true; $("dlgForm").onsubmit=null; cB.onclick=null; d.onkeydown=null; d.onclick=null; resolve(res); };
+    $("dlgForm").onsubmit=e=>{ e.preventDefault(); done(input?inp.value:true); };
+    cB.onclick=()=>done(input?null:false);
+    d.onkeydown=e=>{ if(e.key==="Escape") done(input?null:false); };
+    d.onclick=e=>{ if(e.target===d) done(input?null:false); };
+  });
+}
+const askText=(msg,value="")=>openDialog({msg,input:true,value,ok:"Simpan"});
+const askConfirm=(msg,ok="Ya",danger=false)=>openDialog({msg,ok,danger});
+const notify=msg=>openDialog({msg,cancel:false});
+
+const TEMPLATE_SRC = "__TEMPLATE__";
+const W = 2000, H = 1273;            // ukuran template (px)
+const FILL = "#000000";              // warna isian
+const BASE = 27;                     // ukuran huruf isian (px template)
+
+const $ = id => document.getElementById(id);
+const TEXT_IDS = ["noreg","tgl","nama","alamat","telp","hp","regid","npwp","zakatKet","zakat","infaq","lainKet","lain","terbilang","penerimaSel","penyetor"];
+const CHECK_IDS = ["kas","bank","wesel","st1","st2","showSig"];
+
+/* ---------- daftar penerima (disimpan di browser) ---------- */
+const SIG_RIZKY = "__SIG_RIZKY__";
+const DEFAULT_P = [
+  {id:"rizky",  name:"Rizky Arif Prasetyo", sig:SIG_RIZKY, scale:100},
+  {id:"slamet", name:"Slamet Surachmat",    sig:"",        scale:100}
+];
+const PKEY = "ekuitansi_penerima";
+let P = (()=>{ try{ const a=JSON.parse(localStorage.getItem(PKEY)||"null"); if(Array.isArray(a)) return a; }catch(e){} return JSON.parse(JSON.stringify(DEFAULT_P)); })();
+function saveP(){ try{ localStorage.setItem(PKEY,JSON.stringify(P)); return true; }
+  catch(e){ notify("Penyimpanan browser penuh, perubahan penerima tidak tersimpan permanen. Coba gunakan gambar TTD yang lebih kecil."); return false; } }
+const curP = () => P.find(p=>p.id===$("penerimaSel").value) || null;
+
+const sigCache = {};
+function sigImg(p){
+  if(!p || !p.sig) return null;
+  let im = sigCache[p.id];
+  if(!im || im._src!==p.sig){ im=new Image(); im._src=p.sig; im.onload=render; im.src=p.sig; sigCache[p.id]=im; }
+  return im.complete && im.naturalWidth ? im : null;
+}
+
+function refreshSel(keep){
+  const sel=$("penerimaSel"), v=keep!==undefined?keep:sel.value;
+  sel.innerHTML='<option value="">— Pilih penerima —</option>'+P.map(p=>`<option value="${p.id}"></option>`).join("");
+  P.forEach((p,i)=>sel.options[i+1].textContent=p.name);
+  sel.value = P.some(p=>p.id===v) ? v : "";
+  refreshPBox();
+}
+function refreshPBox(){
+  const p=curP(); $("pbox").hidden=!p; if(!p) return;
+  const th=$("sigThumb"); th.innerHTML="";
+  if(p.sig){ const i=document.createElement("img"); i.src=p.sig; i.alt="TTD & stempel "+p.name; th.appendChild(i); }
+  else th.textContent="Belum ada gambar TTD & stempel untuk "+p.name+". Klik “Unggah TTD & stempel”.";
+  $("sigFileLbl").textContent = p.sig ? "Ganti TTD & stempel" : "Unggah TTD & stempel";
+  $("btnDelSig").disabled=!p.sig;
+  $("sigScale").value=p.scale||100; $("sigScaleV").textContent=(p.scale||100)+"%";
+}
+
+// olah gambar unggahan: latar putih → transparan, potong ke area tinta, perkecil
+function processSig(file){
+  return new Promise((resolve,reject)=>{
+    const fr=new FileReader();
+    fr.onerror=()=>reject(new Error("File tidak bisa dibaca."));
+    fr.onload=()=>{ const im=new Image();
+      im.onerror=()=>reject(new Error("Format gambar tidak didukung."));
+      im.onload=()=>{
+        const s=Math.min(1,1600/Math.max(im.width,im.height));
+        const w=Math.max(1,Math.round(im.width*s)), h=Math.max(1,Math.round(im.height*s));
+        const c=document.createElement("canvas"); c.width=w; c.height=h;
+        const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
+        const d=x.getImageData(0,0,w,h), a=d.data, n=w*h, L=new Uint8Array(n), hist=new Uint32Array(256);
+        for(let i=0;i<n;i++){ const l=Math.round(.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2]); L[i]=l; hist[l]++; }
+        // perkirakan warna kertas (persentil 70) agar foto yang agak abu-abu tetap bersih
+        let acc=0, paper=255; for(let l=0;l<256;l++){ acc+=hist[l]; if(acc>=n*0.7){ paper=l; break; } }
+        paper=Math.max(paper,160);
+        const hi=paper-18, lo=paper-80;
+        let x0=w,y0=h,x1=-1,y1=-1;
+        for(let i=0;i<n;i++){ const l=L[i]; const al=l>=hi?0:(l<=lo?255:Math.round(255*(hi-l)/(hi-lo)));
+          a[i*4+3]=al;
+          if(al>200){ const px=i%w, py=(i/w)|0; if(px<x0)x0=px; if(px>x1)x1=px; if(py<y0)y0=py; if(py>y1)y1=py; } }
+        if(x1<0){ reject(new Error("Tidak ditemukan tanda tangan/stempel pada gambar.")); return; }
+        x.putImageData(d,0,0);
+        const pad=8; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
+        const cw=x1-x0+1, ch=y1-y0+1, k=Math.min(1,700/cw);
+        const o=document.createElement("canvas"); o.width=Math.round(cw*k); o.height=Math.round(ch*k);
+        const ox=o.getContext("2d"); ox.imageSmoothingQuality="high"; ox.drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);
+        resolve(o.toDataURL("image/png"));
+      };
+      im.src=fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
+let terbilangManual = false;
+
+/* ---------- angka & terbilang ---------- */
+const digits = s => (s||"").replace(/\D/g,"");
+const num = id => parseInt(digits($(id).value)||"0",10);
+const rupiah = n => n.toLocaleString("id-ID");
+
+function terbilang(n){
+  const s=["","satu","dua","tiga","empat","lima","enam","tujuh","delapan","sembilan","sepuluh","sebelas"];
+  n=Math.floor(n);
+  if(n<12) return s[n];
+  if(n<20) return terbilang(n-10)+" belas";
+  if(n<100) return terbilang(Math.floor(n/10))+" puluh"+(n%10?" "+terbilang(n%10):"");
+  if(n<200) return "seratus"+(n-100?" "+terbilang(n-100):"");
+  if(n<1000) return terbilang(Math.floor(n/100))+" ratus"+(n%100?" "+terbilang(n%100):"");
+  if(n<2000) return "seribu"+(n-1000?" "+terbilang(n-1000):"");
+  const units=[[1e12,"triliun"],[1e9,"miliar"],[1e6,"juta"],[1e3,"ribu"]];
+  for(const [v,w] of units){ if(n>=v){ const r=n%v; return terbilang(Math.floor(n/v))+" "+w+(r?" "+terbilang(r):""); } }
+  return "";
+}
+const autoTerbilang = n => n>0 ? (t=>t.charAt(0).toUpperCase()+t.slice(1))(terbilang(n)+" rupiah") : "";
+
+/* ---------- penggambar: kanvas & PDF memakai fungsi yang sama ---------- */
+function canvasRenderer(ctx){
+  const font = (px,b)=>`${b?"bold ":""}${px}px Helvetica, Arial, sans-serif`;
+  return {
+    measure(t,px,b){ ctx.font=font(px,b); return ctx.measureText(t).width; },
+    text(t,x,y,px,align,b){ ctx.font=font(px,b); ctx.fillStyle=FILL; ctx.textAlign=align||"left"; ctx.textBaseline="alphabetic"; ctx.fillText(t,x,y); },
+    poly(pts,lw){ ctx.strokeStyle=FILL; ctx.lineWidth=lw; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); },
+    image(im,src,key,x,y,w,h){ ctx.drawImage(im,x,y,w,h); }
+  };
+}
+function pdfRenderer(doc,k){ // k = mm per px
+  const pt = px => px*k/0.352778;
+  const setF=(px,b)=>{ doc.setFont("helvetica", b?"bold":"normal"); doc.setFontSize(pt(px)); };
+  doc.setTextColor(FILL); doc.setDrawColor(FILL);
+  return {
+    measure(t,px,b){ setF(px,b); return doc.getTextWidth(t)/k; },
+    text(t,x,y,px,align,b){ setF(px,b); doc.text(t,x*k,y*k,{align:align||"left",baseline:"alphabetic"}); },
+    poly(pts,lw){ doc.setLineWidth(lw*k); doc.setLineCap("round"); doc.setLineJoin("round");
+      for(let i=1;i<pts.length;i++) doc.line(pts[i-1][0]*k,pts[i-1][1]*k,pts[i][0]*k,pts[i][1]*k); },
+    image(im,src,key,x,y,w,h){ doc.addImage(src,"PNG",x*k,y*k,w*k,h*k,key,"FAST"); }
+  };
+}
+
+// tulis teks, perkecil huruf bila melebihi lebar kolom
+function fit(r,t,x,y,maxW,opt={}){
+  if(!t) return;
+  let px=opt.px||BASE;
+  while(px>14 && r.measure(t,px,opt.bold)>maxW) px-=1;
+  r.text(t,x,y,px,opt.align,opt.bold);
+}
+function check(r,cx,cy){ r.poly([[cx-12,cy+1],[cx-3,cy+11],[cx+14,cy-13]],5); }
+
+// pecah teks menjadi baris sesuai lebar
+function wrap(r,t,maxW,px){
+  const words=t.split(/\s+/).filter(Boolean), lines=[]; let cur="";
+  for(const w of words){ const c=cur?cur+" "+w:w; if(r.measure(c,px)<=maxW||!cur) cur=c; else { lines.push(cur); cur=w; } }
+  if(cur) lines.push(cur); return lines;
+}
+
+function getData(){
+  const d={}; TEXT_IDS.forEach(id=>d[id]=$(id).value.trim()); CHECK_IDS.forEach(id=>d[id]=$(id).checked);
+  const p=curP(); d.penerimaName=p?p.name:""; return d;
+}
+const dnum=(d,id)=>parseInt(digits(d[id])||"0",10);
+const dtotal=d=>dnum(d,"zakat")+dnum(d,"infaq")+dnum(d,"lain");
+function drawFields(r,d=getData()){
+  const v=id=>(d[id]||"").trim();
+  // No. registrasi & tanggal
+  fit(r,v("noreg"),1708,108,170);
+  const tg=v("tgl");
+  if(tg){ const [yy,mm,dd]=tg.split("-");
+    const put=(s,xs)=>s.split("").forEach((c,i)=>r.text(c,xs[i],176,30,"center"));
+    put(dd,[1541,1583]); put(mm,[1643,1684]); put(yy,[1745,1786,1828,1869]); }
+  // identitas
+  const L=884, RW=1884-L-6;
+  fit(r,v("nama"),L,281,RW);
+  fit(r,v("alamat"),L,319,RW);
+  fit(r,v("telp"),L,358,1349-L-6);
+  fit(r,v("hp"),1426,358,1884-1426-6);
+  fit(r,v("regid"),L,398,RW);
+  fit(r,v("npwp"),L,436,RW);
+  // menunaikan
+  fit(r,v("zakatKet"),704,510,1077-704-6);
+  fit(r,v("lainKet"),734,587,1077-734-6);
+  const A=1156, AW=1884-A-6;
+  [["zakat",513],["infaq",552],["lain",587]].forEach(([id,y])=>{ const n=dnum(d,id); if(n) fit(r,rupiah(n),A,y,AW); });
+  const tot=dtotal(d);
+  if(tot) fit(r,rupiah(tot),A,644,AW,{bold:true});
+  // terbilang (2 baris)
+  const tb=v("terbilang");
+  if(tb){ let px=BASE, lines;
+    while(true){ lines=wrap(r,tb,RW,px); if(lines.length<=2||px<=16) break; px--; }
+    lines.slice(0,2).forEach((ln,i)=>r.text(ln,L,(i?729:684),px,"left")); }
+  // centang
+  if(d.kas) check(r,895,780);
+  if(d.bank) check(r,1000,780);
+  if(d.wesel) check(r,1121,780);
+  if(d.st1) check(r,672,914);
+  if(d.st2) check(r,672,960);
+  // tanda tangan + stempel penerima
+  const p=P.find(x=>x.id===d.penerimaSel)||null;
+  if(p){
+    const im=d.showSig ? sigImg(p) : null;
+    if(im){ const s=(p.scale||100)/100, z=Math.min(340*s/im.naturalWidth, 140*s/im.naturalHeight);
+      const w=im.naturalWidth*z, h=im.naturalHeight*z;
+      r.image(im,p.sig,"sig_"+p.id,1026-w/2,1137-h/2,w,h); }
+  }
+  fit(r,d.penerimaName||(p&&p.name)||"",1026,1210,280,{align:"center"});
+  fit(r,v("penyetor"),1508,1210,280,{align:"center"});
+}
+
+/* ---------- pratinjau ---------- */
+const img=new Image(); img.src=TEMPLATE_SRC;
+const cv=$("cv"), ctx=cv.getContext("2d");
+function render(){
+  if(!img.complete) return;
+  ctx.clearRect(0,0,W,H); ctx.drawImage(img,0,0,W,H);
+  drawFields(canvasRenderer(ctx));
+  $("jumlahView").textContent="Rp "+rupiah(num("zakat")+num("infaq")+num("lain"));
+}
+img.onload=render;
+
+/* ---------- ekspor PDF ---------- */
+function waitSig(d){
+  const p=P.find(x=>x.id===d.penerimaSel); if(!p||!p.sig||!d.showSig) return Promise.resolve();
+  const im=sigImg(p); if(im) return Promise.resolve();
+  return new Promise(res=>{ const i=sigCache[p.id]; i.addEventListener("load",res,{once:true}); i.addEventListener("error",res,{once:true}); setTimeout(res,3000); });
+}
+async function savePdf(d){
+  const { jsPDF } = window.jspdf || {};
+  if(!jsPDF){ notify("Pustaka PDF belum termuat. Pastikan terhubung ke internet lalu muat ulang halaman."); return false; }
+  await waitSig(d);
+  const pw=297, ph=pw*H/W, k=pw/W;
+  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:[pw,ph],compress:true});
+  doc.addImage(img,"PNG",0,0,pw,ph,undefined,"FAST");
+  drawFields(pdfRenderer(doc,k),d);
+  const safe=s=>(s||"").replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"");
+  const name=["Kuitansi",safe(d.noreg),safe(d.nama)].filter(Boolean).join("_");
+  doc.save(name+".pdf"); return true;
+}
+$("btnPdf").onclick=async()=>{
+  const d=getData();
+  if(!d.nama && !dtotal(d)){ notify("Isi minimal Nama dan nominal sebelum mengekspor."); return; }
+  if(await savePdf(d)){ addHistory(d); toast("PDF diunduh dan disimpan ke Riwayat."); }
+};
+
+/* ---------- input & penyimpanan ---------- */
+function syncTerbilang(){ if(!terbilangManual) $("terbilang").value=autoTerbilang(num("zakat")+num("infaq")+num("lain")); }
+function save(){ try{ const o={manual:terbilangManual};
+  TEXT_IDS.forEach(id=>o[id]=$(id).value); CHECK_IDS.forEach(id=>o[id]=$(id).checked);
+  localStorage.setItem("ekuitansi",JSON.stringify(o)); }catch(e){} }
+function load(){ try{ const o=JSON.parse(localStorage.getItem("ekuitansi")||"null"); if(!o) return false;
+  TEXT_IDS.forEach(id=>{ if(o[id]!=null) $(id).value=o[id]; }); CHECK_IDS.forEach(id=>{ if(o[id]!=null) $(id).checked=!!o[id]; });
+  terbilangManual=!!o.manual; return true; }catch(e){ return false; } }
+
+document.querySelectorAll(".money").forEach(el=>el.addEventListener("input",()=>{
+  const n=digits(el.value); el.value=n?rupiah(parseInt(n,10)):""; }));
+$("f").addEventListener("input",e=>{
+  if(e.target.id==="terbilang") terbilangManual=true; else syncTerbilang();
+  render(); save(); });
+$("f").addEventListener("change",()=>{ render(); save(); });
+$("btnAuto").onclick=()=>{ terbilangManual=false; syncTerbilang(); render(); save(); };
+$("btnReset").onclick=async()=>{ if(!await askConfirm("Kosongkan semua isian?","Kosongkan",true)) return;
+  $("f").reset(); terbilangManual=false; $("tgl").valueAsDate=new Date(); syncTerbilang(); refreshPBox(); render(); save(); };
+
+/* ---------- kelola penerima ---------- */
+$("penerimaSel").addEventListener("change",refreshPBox);
+$("btnAddP").onclick=async()=>{
+  const name=((await askText("Nama penerima baru:"))||"").trim(); if(!name) return;
+  const p={id:"p"+Date.now().toString(36), name, sig:"", scale:100};
+  P.push(p); saveP(); refreshSel(p.id); render(); save();
+};
+$("btnRenP").onclick=async()=>{ const p=curP(); if(!p) return;
+  const name=((await askText("Ubah nama penerima:",p.name))||"").trim(); if(!name) return;
+  p.name=name; saveP(); refreshSel(p.id); render(); };
+$("btnDelP").onclick=async()=>{ const p=curP(); if(!p) return;
+  if(!await askConfirm(`Hapus penerima "${p.name}" beserta gambar TTD-nya dari daftar?`,"Hapus",true)) return;
+  P=P.filter(x=>x!==p); saveP(); refreshSel(""); render(); save(); };
+$("btnDelSig").onclick=async()=>{ const p=curP(); if(!p||!p.sig) return;
+  if(!await askConfirm(`Hapus gambar TTD & stempel milik "${p.name}"?`,"Hapus",true)) return;
+  p.sig=""; saveP(); refreshPBox(); render(); };
+$("sigFile").addEventListener("change",async e=>{
+  e.stopPropagation(); const p=curP(), f=e.target.files[0]; e.target.value=""; if(!p||!f) return;
+  try{ const old=p.sig; p.sig=await processSig(f); if(!saveP()) p.sig=old; refreshPBox(); render(); }
+  catch(err){ notify(err.message); }
+});
+$("sigScale").addEventListener("input",e=>{ e.stopPropagation(); const p=curP(); if(!p) return;
+  p.scale=+e.target.value; $("sigScaleV").textContent=p.scale+"%"; render(); });
+$("sigScale").addEventListener("change",e=>{ e.stopPropagation(); saveP(); });
+
+/* ---------- riwayat kuitansi ---------- */
+const HKEY="ekuitansi_riwayat";
+let HIST=(()=>{ try{ const a=JSON.parse(localStorage.getItem(HKEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } })();
+function saveHist(){ try{ localStorage.setItem(HKEY,JSON.stringify(HIST)); }catch(e){ notify("Penyimpanan browser penuh. Cadangkan lalu hapus sebagian riwayat."); } }
+let toastT; function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+
+// simpan: No. Registrasi yang sama memperbarui catatan lama, selain itu catatan baru
+function addHistory(d){
+  const now=new Date().toISOString();
+  const ex=d.noreg ? HIST.find(h=>(h.data.noreg||"").toLowerCase()===d.noreg.toLowerCase()) : null;
+  if(ex){ ex.data=d; ex.updatedAt=now; HIST=[ex,...HIST.filter(h=>h!==ex)]; }
+  else HIST.unshift({id:"k"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), createdAt:now, data:d});
+  saveHist(); renderHist();
+}
+const fmtTgl=s=>{ if(!s) return "–"; const [y,m,dd]=s.split("-"); return `${dd}/${m}/${y}`; };
+const melalui=d=>[d.kas&&"Kas",d.bank&&"Bank",d.wesel&&"Wesel"].filter(Boolean).join(", ");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function histFiltered(){
+  const q=$("histQ").value.trim().toLowerCase(); if(!q) return HIST;
+  return HIST.filter(h=>{ const d=h.data; return [d.noreg,d.nama,d.alamat,d.penerimaName,d.penyetor,d.hp,d.telp,d.regid,fmtTgl(d.tgl)].join(" ").toLowerCase().includes(q); });
+}
+function renderHist(){
+  $("histCount").textContent=HIST.length;
+  const list=histFiltered();
+  $("histBody").innerHTML=list.map(h=>{ const d=h.data; return `<tr>
+    <td>${esc(fmtTgl(d.tgl))}</td>
+    <td>${esc(d.noreg||"–")}</td>
+    <td>${esc(d.nama||"–")}<span class="sub">${esc(d.alamat||"")}</span></td>
+    <td class="r">Rp ${rupiah(dtotal(d))}</td>
+    <td>${esc(melalui(d)||"–")}</td>
+    <td>${esc(d.penerimaName||"–")}</td>
+    <td>${esc(d.penyetor||"–")}</td>
+    <td class="act"><button type="button" data-a="open" data-id="${h.id}">Buka</button>
+      <button type="button" data-a="pdf" data-id="${h.id}">PDF</button>
+      <button type="button" class="danger" data-a="del" data-id="${h.id}" aria-label="Hapus">Hapus</button></td></tr>`; }).join("");
+  $("histEmpty").hidden=list.length>0;
+  $("histEmpty").textContent=HIST.length?"Tidak ada kuitansi yang cocok dengan pencarian.":"Belum ada kuitansi. Kuitansi otomatis tersimpan di sini setiap kali Anda menekan “Ekspor PDF”.";
+  const tot=list.reduce((a,h)=>a+dtotal(h.data),0);
+  $("histSum").textContent=list.length?`${list.length} kuitansi · total Rp ${rupiah(tot)}`:"";
+}
+function showView(v){
+  const r=v==="riwayat"; $("viewBuat").hidden=r; $("viewRiwayat").hidden=!r; $("buatActions").style.display=r?"none":"";
+  $("tabBuat").classList.toggle("on",!r); $("tabRiwayat").classList.toggle("on",r);
+  $("tabBuat").setAttribute("aria-selected",!r); $("tabRiwayat").setAttribute("aria-selected",r);
+  if(r) renderHist(); window.scrollTo(0,0);
+}
+$("tabBuat").onclick=()=>showView("buat");
+$("tabRiwayat").onclick=()=>showView("riwayat");
+$("histQ").addEventListener("input",renderHist);
+$("histBody").addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-a]"); if(!b) return;
+  const h=HIST.find(x=>x.id===b.dataset.id); if(!h) return; const d=h.data;
+  if(b.dataset.a==="pdf"){ await savePdf(d); }
+  else if(b.dataset.a==="open"){
+    TEXT_IDS.forEach(id=>{ if(d[id]!=null) $(id).value=d[id]; }); CHECK_IDS.forEach(id=>$(id).checked=!!d[id]);
+    if(!P.some(p=>p.id===d.penerimaSel)) $("penerimaSel").value="";
+    terbilangManual = d.terbilang!==autoTerbilang(dtotal(d));
+    refreshPBox(); render(); save(); showView("buat"); toast("Kuitansi dibuka. Ekspor ulang akan memperbarui riwayatnya.");
+  } else if(b.dataset.a==="del"){
+    if(!await askConfirm(`Hapus kuitansi ${d.noreg||""} atas nama "${d.nama||"-"}" dari riwayat?`,"Hapus",true)) return;
+    HIST=HIST.filter(x=>x!==h); saveHist(); renderHist();
+  }
+});
+function download(name,content,type){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
+const today=()=>new Date().toISOString().slice(0,10);
+$("btnCsv").onclick=()=>{
+  const list=histFiltered(); if(!list.length){ notify("Tidak ada data untuk diekspor."); return; }
+  const cols=[["Tanggal",d=>fmtTgl(d.tgl)],["No. Registrasi","noreg"],["Nama","nama"],["Alamat","alamat"],["Telepon/Fax","telp"],["Hp","hp"],["REG-ID","regid"],["NPWP","npwp"],
+    ["Jenis Zakat","zakatKet"],["Zakat",d=>dnum(d,"zakat")],["Infaq/Sedekah",d=>dnum(d,"infaq")],["Lainnya (ket.)","lainKet"],["Lainnya",d=>dnum(d,"lain")],["Jumlah",dtotal],
+    ["Terbilang","terbilang"],["Melalui",melalui],["Penerima","penerimaName"],["Penyetor","penyetor"]];
+  const cell=v=>{ v=String(v??""); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const rows=[cols.map(c=>c[0]).join(";"),...list.map(h=>cols.map(([,f])=>cell(typeof f==="function"?f(h.data):h.data[f])).join(";"))];
+  download(`Riwayat_Kuitansi_${today()}.csv`,"\ufeff"+rows.join("\r\n"),"text/csv;charset=utf-8");
+};
+$("btnBackup").onclick=()=>{
+  download(`Cadangan_EKuitansi_${today()}.json`,JSON.stringify({app:"e-kuitansi",version:1,riwayat:HIST,penerima:P},null,1),"application/json");
+};
+$("restoreFile").addEventListener("change",e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  const fr=new FileReader();
+  fr.onload=async()=>{
+    let o; try{ o=JSON.parse(fr.result); }catch(err){ notify("File cadangan tidak valid."); return; }
+    if(!o||o.app!=="e-kuitansi"||!Array.isArray(o.riwayat)){ notify("File ini bukan cadangan E-Kuitansi."); return; }
+    if(!await askConfirm(`Pulihkan ${o.riwayat.length} kuitansi dan ${(o.penerima||[]).length} penerima? Data dengan ID sama akan ditimpa, data lain tetap ada.`,"Pulihkan")) return;
+    const ids=new Set(o.riwayat.map(h=>h.id));
+    HIST=[...o.riwayat,...HIST.filter(h=>!ids.has(h.id))].sort((a,b)=>(b.updatedAt||b.createdAt).localeCompare(a.updatedAt||a.createdAt));
+    if(Array.isArray(o.penerima)){ o.penerima.forEach(p=>{ const i=P.findIndex(x=>x.id===p.id); if(i>=0) P[i]=p; else P.push(p); }); saveP(); refreshSel(); }
+    saveHist(); renderHist(); render(); toast("Cadangan berhasil dipulihkan.");
+  };
+  fr.readAsText(f);
+});
+
+refreshSel("");
+renderHist();
+if(!load()) $("tgl").valueAsDate=new Date();
+refreshPBox();
+render();
+</script>
+</body>
+</html>
